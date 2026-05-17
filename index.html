@@ -1,0 +1,278 @@
+[17/05/2026 4:17 PM] Salama.alkaabi🕊️: <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مغامر الزوايا | الصف الرابع</title>
+    <style>
+        :root {
+            --primary: #ff7675;
+            --secondary: #74b9ff;
+            --success: #2ecc71;
+            --dark: #2d3436;
+            --bg: #f7f1e3;
+        }
+
+        body {
+            font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+        }
+
+        .game-card {
+            background: white;
+            padding: 25px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            border: 4px solid var(--secondary);
+        }
+
+        h1 {
+            color: #6c5ce7;
+            margin-top: 0;
+            font-size: 1.8rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            background: #ffeaa7;
+            padding: 10px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        /* منطقة رسم الزاوية */
+        .canvas-container {
+            position: relative;
+            background: #f1f2f6;
+            border-radius: 50%;
+            width: 220px;
+            height: 220px;
+            margin: 0 auto 25px auto;
+            border: 5px dashed #b2bec3;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            transform: rotate(-90deg); /* لجعل البداية من الأعلى كالساعة */
+        }
+
+        .instructions {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--dark);
+            margin-bottom: 20px;
+        }
+
+        /* أزرار الإجابة الدائرية الجذابة */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .btn-option {
+            background-color: white;
+            border: 3px solid var(--secondary);
+            color: var(--dark);
+            padding: 15px 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 5px 0 var(--secondary);
+        }
+
+        .btn-option:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-option:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--secondary);
+        }
+
+        /* تخصيص الأزرار السفلية الطويلة */
+        .full-width {
+            grid-column: span 2;
+            border-color: #fd9644;
+            box-shadow: 0 5px 0 #fd9644;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            height: 30px;
+        }
+
+        .pop-effect {
+            animation: pop 0.4s ease-in-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-card" id="game-container">
+    <h1>🧭 مستكشف الزوايا العجيب</h1>
+    
+    <div class="score-board">
+        <div>⭐ النجوم: <span id="stars">0</span></div>
+        <div>المستوى: <span id="level">1</span></div>
+    </div>
+
+    <div class="instructions">انظر إلى الزاوية باللون الأزرق 👀:</div>
+
+    <div class="canvas-container">
+        <canvas id="angleCanvas" width="200" height="200"></canvas>
+    </div>
+
+    <div class="options-grid">
+[17/05/2026 4:17 PM] Salama.alkaabi🕊️: <button class="btn-option" onclick="checkAnswer('less_quarter')">أصغر من ربع دورة</button>
+        <button class="btn-option" onclick="checkAnswer('equal_quarter')">تساوي ربع دورة 📐</button>
+        <button class="btn-option" onclick="checkAnswer('between')">أكبر من ربع وأصغر من نصف</button>
+        <button class="btn-option" onclick="checkAnswer('equal_half')">تساوي نصف دورة 📏</button>
+        <button class="btn-option full-width" onclick="checkAnswer('more_half')">أكبر من نصف دورة</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+</div>
+
+<script>
+    const canvas = document.getElementById('angleCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let currentAngle = 0; // الزاوية بالدرجات
+    let correctAnswer = '';
+    let score = 0;
+    let level = 1;
+
+    // دالة لتوليد زاوية عشوائية وتحديد تصنيفها الصحيح
+    function generateQuestion() {
+        // مصفوفة من الحالات المتاحة لضمان التنوع
+        const types = ['less_quarter', 'equal_quarter', 'between', 'equal_half', 'more_half'];
+        const chosenType = types[Math.floor(Math.random() * types.length)];
+        
+        if (chosenType === 'less_quarter') {
+            currentAngle = Math.floor(Math.random() * 70) + 15; // بين 15 و 85
+            correctAnswer = 'less_quarter';
+        } else if (chosenType === 'equal_quarter') {
+            currentAngle = 90; // ربع دورة بالضبط
+            correctAnswer = 'equal_quarter';
+        } else if (chosenType === 'between') {
+            currentAngle = Math.floor(Math.random() * 70) + 105; // بين 105 و 165
+            correctAnswer = 'between';
+        } else if (chosenType === 'equal_half') {
+            currentAngle = 180; // نصف دورة بالضبط
+            correctAnswer = 'equal_half';
+        } else if (chosenType === 'more_half') {
+            currentAngle = Math.floor(Math.random() * 100) + 200; // أكبر من 180 وحتى 300
+            correctAnswer = 'more_half';
+        }
+
+        drawAngle(currentAngle);
+    }
+
+    // دالة رسم الزاوية على الـ Canvas بشكل مرئي رائع للأطفال
+    function drawAngle(degrees) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const radius = 80;
+        
+        // تحويل الدرجات إلى راديان
+        const radStart = 0;
+        const radEnd = degrees * (Math.PI / 180);
+
+        // 1. رسم القوس الداخلي الملون (المنطقة المظللة للزاوية)
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, radStart, radEnd, false);
+        ctx.lineTo(cx, cy);
+        ctx.fillStyle = 'rgba(116, 185, 255, 0.4)';
+        ctx.fill();
+
+        // 2. رسم الشعاع الأول (الثابت المتجه لليمين)
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + radius, cy);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#2d3436';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // 3. رسم الشعاع الثاني (المتحرك حسب الزاوية)
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + radius * Math.cos(radEnd), cy + radius * Math.sin(radEnd));
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#e17055';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // 4. رسم مركز الدائرة (نقطة رأس الزاوية)
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, 2 * Math.PI);
+        ctx.fillStyle = '#6c5ce7';
+        ctx.fill();
+    }
+
+    // دالة التحقق من الإجابة واحتساب النقاط
+    function checkAnswer(userChoice) {
+        const feedback = document.getElementById('feedback');
+        const container = document.getElementById('game-container');
+        
+        if (userChoice === correctAnswer) {
+            score++;
+            feedback.innerText = "🎯 رائع! إجابة ذكية وصحيحة";
+            feedback.style.color = "var(--success)";
+            document.getElementById('stars').innerText = score;
+            
+            // زيادة المستوى كل 5 إجابات صحيحة
+            if (score % 5 === 0) {
+                level++;
+                document.getElementById('level').innerText = level;
+                feedback.
+[17/05/2026 4:17 PM] Salama.alkaabi🕊️: innerText = "🚀 مذهل! انتقلت للمستوى التالي!";
+            }
+            
+            container.classList.add('pop-effect');
+            setTimeout(() => container.classList.remove('pop-effect'), 400);
+
+            // الانتقال للسؤال التالي بسرعة
+            setTimeout(generateQuestion, 1200);
+        } else {
+            feedback.innerText = "💪 ركز جيداً وجرب مرة أخرى بطل!";
+            feedback.style.color = "var(--primary)";
+        }
+    }
+
+    // بدء اللعبة لأول مرة
+    generateQuestion();
+</script>
+
+</body>
+</html>
